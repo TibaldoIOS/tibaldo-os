@@ -34,6 +34,20 @@ export function parseHousekeepingDuration(value, { required = true } = {}) {
   return { raw, minutes, valid: true, applicable: true, reason: null };
 }
 
+// The form records Fives laundry baskets as units, each worth 30 minutes.
+export function calculateHousekeepingDuration(value, serviceType, baskets) {
+  const count = String(baskets ?? "").trim();
+  const required = isHousekeepingDurationRequired(serviceType);
+  const duration = parseHousekeepingDuration(value, { required });
+  if (!count) return duration;
+  if (!/^\d+$/.test(count) || !Number.isSafeInteger(Number(count))) {
+    return { raw: count, minutes: null, valid: false, applicable: true, reason: "BASKET_COUNT_INVALID" };
+  }
+  if (Number(count) === 0 || (!duration.valid && String(value ?? "").trim())) return duration;
+  const minutes = (duration.minutes ?? 0) + Number(count) * 30;
+  return { raw: String(minutes), minutes, valid: true, applicable: true, reason: null };
+}
+
 export function summarizeHousekeepingDurations(rows) {
   const applicableRows = rows.filter((row) => row.durationApplicable !== false);
   const validRows = applicableRows.filter((row) => row.durationValid === true && Number.isFinite(row.minutes));
@@ -67,6 +81,7 @@ export function summarizeHousekeepingCompensation(rows, hourlyRate, linenRate) {
 }
 
 export function housekeepingDurationIssueLabel(reason) {
+  if (reason === "BASKET_COUNT_INVALID") return "Nombre de paniers invalide — à vérifier";
   if (reason === "DURATION_MISSING") return "Durée manquante — exclue des heures et de la paie";
   if (reason === "DURATION_NOT_POSITIVE") return "Durée non positive — exclue des heures et de la paie";
   return "Durée non numérique — exclue des heures et de la paie";

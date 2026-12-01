@@ -18,8 +18,7 @@ import RevenuePage from "./RevenuePage";
 import PaymentsPage from "./PaymentsPage";
 import {
   housekeepingDurationIssueLabel,
-  isHousekeepingDurationRequired,
-  parseHousekeepingDuration,
+  calculateHousekeepingDuration,
   summarizeHousekeepingCompensation,
 } from "./services/housekeepingDuration";
 
@@ -1666,7 +1665,7 @@ function HousekeepingDashboard() {
     const linenPresence = getCell(row, mapping.linenPresence);
     const linenCleaned = parseFrenchNumber(getCell(row, mapping.linenCleaned));
     const type = inferHousekeepingServiceType(row, mapping, employee, property, roomsText, getCell(row, mapping.surfaces), remarks, linenCleaned);
-    const duration = parseHousekeepingDuration(durationRaw, { required: isHousekeepingDurationRequired(type) });
+    const duration = calculateHousekeepingDuration(durationRaw, type, getCell(row, mapping.baskets));
     const minutes = duration.minutes;
     const hours = duration.valid && duration.applicable ? minutes / 60 : null;
     const surfaces = getCell(row, mapping.surfaces);
@@ -2113,7 +2112,8 @@ function parseCSV(csvText) {
 }
 
 function detectHousekeepingColumns(columns) {
-  const minuteColumns = findColumns(columns, [
+  const baskets = columns.find((column) => /nombre de paniers? de linge/i.test(column));
+  const minuteColumns = findColumns(columns.filter((column) => !/panier/i.test(column)), [
     "temps passe sur la prestation",
     "temps passé sur la prestation",
     "temps passe",
@@ -2130,10 +2130,8 @@ function detectHousekeepingColumns(columns) {
       exactColumn(columns, "Quel est ton prénom ?") ||
       findColumn(columns, ["prenom", "prénom", "salarié", "salarie", "employé", "employee", "prestataire"]),
 
-    minutes:
-      minuteColumns[0] ||
-      exactColumn(columns, "Temps passé sur la prestation (minutes)") ||
-      findColumn(columns, ["temps passe sur la prestation", "temps passé sur la prestation", "minutes"]),
+    minutes: minuteColumns[0],
+    baskets,
 
     minuteColumns,
 

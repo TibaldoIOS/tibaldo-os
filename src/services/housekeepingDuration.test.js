@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  calculateHousekeepingDuration,
   isHousekeepingDurationRequired,
   parseHousekeepingDuration,
   summarizeHousekeepingCompensation,
@@ -137,4 +138,20 @@ test("keeps a present invalid purchase-only duration visible as an anomaly", () 
   assert.equal(duration.valid, false);
   assert.equal(duration.applicable, true);
   assert.equal(duration.reason, "DURATION_NOT_NUMERIC");
+});
+
+test("converts Fives baskets to time separately from linen sets", () => {
+  const values = [["", "Linge", "0"], ["", "Linge", ""], ["", "Linge", "2"], ["60", "Ménage", "1"]];
+  const rows = values.map(([raw, type, baskets]) => {
+    const d = calculateHousekeepingDuration(raw, type, baskets);
+    return { durationApplicable: d.applicable, durationValid: d.valid, minutes: d.minutes, linenCleaned: 3 };
+  });
+  const result = summarizeHousekeepingCompensation(rows, 15, 3);
+  assert.equal(result.totalMinutes, 150);
+  assert.equal(result.linenCleaned, 12);
+  assert.equal(result.linenPay, 36);
+  assert.equal(result.complete, true);
+  assert.equal(calculateHousekeepingDuration("texte", "Ménage", "1").valid, false);
+  assert.equal(calculateHousekeepingDuration("", "Ménage", "").valid, false);
+  assert.equal(calculateHousekeepingDuration("", "Linge", "-2").valid, false);
 });
