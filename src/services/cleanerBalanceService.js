@@ -1,3 +1,5 @@
+import { calculateHousekeepingDuration } from "./housekeepingDuration.js";
+
 export const DEFAULT_HOURLY_RATE = 15;
 export const DEFAULT_LINEN_RATE = 3;
 
@@ -41,7 +43,12 @@ export function calculateCleanerBalances(csvText, payments = [], options = {}) {
     const settlementDate = lastSettlements.get(cleanerName);
     if (settlementDate && workDate && workDate <= settlementDate) continue;
 
-    const minutes = toNumber(firstNonEmpty(row, mapping.minuteColumns));
+    const duration = calculateHousekeepingDuration(
+      firstNonEmpty(row, mapping.minuteColumns),
+      cell(row, mapping.serviceType),
+      cell(row, mapping.baskets),
+    );
+    const minutes = duration.minutes ?? 0;
     const purchases = toNumber(cell(row, mapping.purchases));
     const linenUnits = toNumber(cell(row, mapping.linen));
     const current = getBalance(balances, cleanerName);
@@ -121,7 +128,9 @@ function detectColumns(columns) {
   return {
     date: exact(columns, "Horodateur") || find(columns, ["horodateur", "date", "timestamp", "jour"]),
     employee: exact(columns, "Quel est ton prénom ?") || find(columns, ["prenom", "salarié", "salarie", "employé", "employee", "prestataire"]),
-    minuteColumns: findAll(columns, ["temps passe sur la prestation", "temps passé sur la prestation", "minutes"]),
+    serviceType: find(columns, ["type de prestation"]),
+    baskets: columns.find(column => /nombre de paniers? de linge/i.test(column)),
+    minuteColumns: findAll(columns.filter(column => !/panier/i.test(column)), ["temps passe", "minutes"]),
     purchases: exact(columns, "Montant Achats") || find(columns, ["montant achats", "montant achat"]),
     linen: exact(columns, "Combien de paires de draps as-tu nettoyées ?") || find(columns, ["combien de paires", "paires de draps", "jeux nettoy", "linge nettoy", "lots nettoy"]),
   };

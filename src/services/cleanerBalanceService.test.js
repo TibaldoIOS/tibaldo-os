@@ -160,3 +160,21 @@ test("applies a negative historical adjustment to reconcile a settled balance", 
   assert.equal(row.total_paid, 15);
   assert.equal(row.balance, 0);
 });
+
+test("Fives counts each laundry basket as 30 minutes independently of linen sets", () => {
+  const csv = [
+    "Horodateur,Quel est ton prénom ?,Type de prestations,Temps passé sur la prestation (minutes),Nombre de paniers de linge pris en charge — FIVES uniquement (30 minutes par panier),Combien de paires de draps as-tu nettoyées ?",
+    "11/12/2026,Jennifer,Linge,,1,5",
+    "13/12/2026,Jennifer,Linge,,1,5",
+    "13/12/2026,Jennifer,Linge,,,7",
+    "13/12/2026,Jennifer,Ménage,90,,0",
+    "13/12/2026,Gaelle,Linge,,2,0",
+    "13/12/2026,Gaelle,Linge,,0,1",
+  ].join("\n");
+  const [first, second] = calculateCleanerBalances(csv);
+  assert.equal(first.total_minutes, 150);
+  assert.equal(first.linen_due, 51);
+  assert.equal(first.balance, 88.5);
+  assert.equal(second.total_minutes, 60);
+  assert.equal(second.balance, 18);
+});
