@@ -11,6 +11,6 @@ if(r.status===503){msg.textContent='Accès vérifié · préparation en cours.';
 if(!r.ok||r.headers.get('X-Univers')!=='private')throw Error()
 const page=await r.text()
 document.open();document.write(page);document.close()
-}catch{msg.textContent='Connecte-toi avec ton compte propriétaire, puis reviens ici.'}
+}catch{msg.textContent='Ouvre Tibaldo OS et connecte-toi. Reviens ensuite à cette page et touche Réessayer.'}
 })()
 </script></html>
