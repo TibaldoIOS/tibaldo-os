@@ -1,0 +1,16 @@
+<!doctype html><html lang="fr"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#151721"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-180.png"><title>Univers privé</title>
+<style>body{background:#151721;color:#eee;font:17px system-ui;margin:12vh auto;width:min(88%,440px)}a,button{display:inline-block;color:#16152a;background:#b6a6ff;border:0;border-radius:12px;padding:14px;text-decoration:none;font:inherit}</style>
+<h1>✧ Univers privé</h1><p id="msg">Vérification de ta connexion…</p><a href="/">Connexion à Tibaldo OS</a> <button onclick="location.reload()">Réessayer</button>
+<script>
+(async()=>{
+try{
+const session=JSON.parse(localStorage.getItem('sb-gwptzcneymjocsorxlfk-auth-token'))
+if(!session?.access_token)throw Error()
+const r=await fetch('./access.php',{method:'POST',headers:{'X-Session':session.access_token},cache:'no-store'})
+if(r.status===503){msg.textContent='Accès vérifié · préparation en cours.';return}
+if(!r.ok||r.headers.get('X-Univers')!=='private')throw Error()
+const page=await r.text()
+document.open();document.write(page);document.close()
+}catch{msg.textContent='Connecte-toi avec ton compte propriétaire, puis reviens ici.'}
+})()
+</script></html>

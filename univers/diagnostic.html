@@ -1,0 +1,36 @@
+<!doctype html><meta charset=utf-8><title>Test IA locale</title><button id="run">Tester le modèle local · téléchargement 1 Go</button><p id="result"></p><script>
+const names=['Jardin'],norm=s=>s.toLowerCase()
+let enginePromise,aiTicket=0
+async function getEngine(status){
+ if(!navigator.gpu)throw Error('WebGPU indisponible. Essaie un navigateur récent avec accélération graphique.')
+ if(!enginePromise)enginePromise=(async()=>{
+ const lib=await import('https://esm.sh/@mlc-ai/web-llm@0.2.79?bundle')
+ const id=lib.prebuiltAppConfig.model_list.find(m=>/^Qwen2.5-1.5B-Instruct-q4f16_1-MLC$/.test(m.model_id))?.model_id
+ if(!id)throw Error('Modèle absent du catalogue.')
+ return lib.CreateMLCEngine(id,{initProgressCallback:p=>status('Chargement du modèle · '+Math.round(p.progress*100)+' %')})
+ })().catch(e=>{enginePromise=null;throw e})
+ return enginePromise
+}
+function decodePlan(raw){
+ const arr=JSON.parse(raw.slice(raw.indexOf('['),raw.lastIndexOf(']')+1))
+ if(!Array.isArray(arr)||arr.length<2||arr.length>6)throw Error('Format incomplet')
+ return arr.map(z=>{
+ if(typeof z.action!=='string'||!z.action.trim()||z.action.length>320||!Number.isFinite(+z.minutes))throw Error('Étape illisible')
+ return {category:names.findIndex(v=>norm(v)===norm(String(z.univers))),action:z.action.trim(),minutes:Math.min(60,Math.max(5,Math.round(+z.minutes/5)*5))}
+ })
+}
+async function think(x,status){
+ const engine=await getEngine(status)
+ status('Décomposition sur ton appareil…')
+ let prompt='Tu es le coach de Romain à Lille. Français. Donne 3 à 5 gestes concrets, courts et ordonnés, adaptés à son idée. Premier geste faisable en 5 minutes. Évite les généralités. Ne prétends jamais avoir agi. Réponds uniquement par un tableau JSON avec un univers parmi '+names.join(', ')+', de la forme [{"univers":"Jungle","action":"...","minutes":5},{"univers":"Jungle","action":"...","minutes":15}].'
+ for(let k=0;k<2;k++){
+ const res=await engine.chat.completions.create({messages:[{role:'system',content:prompt},{role:'user',content:'Univers : '+names[x.u]+'. Idée : '+x.t+(x.d>=0?' Temps total disponible : '+Math.round((x.b-x.a)*60)+' minutes.':'')}],temperature:k?0.35:0.15,max_tokens:480})
+ try{return decodePlan(res.choices[0].message.content)}catch{}
+ }
+ throw Error('Réponse incomplète. Relance la génération.')
+}
+
+run.onclick=async()=>{run.disabled=true;result.textContent='Initialisation';try{
+const plan=await think({u:0,t:"Préparer une maquette de mur végétal avec du carton et six pots miniatures",d:-1},m=>result.textContent=m)
+result.textContent=JSON.stringify(plan)}catch(e){result.textContent='Erreur '+e.message;run.disabled=false}}
+</script>
